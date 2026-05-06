@@ -1,0 +1,1469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PULSE — Social Engagement Intelligence</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500&display=swap');
+
+  :root {
+    --bg: #060910;
+    --surface: #0d1117;
+    --surface2: #131920;
+    --border: rgba(255,255,255,0.07);
+    --accent: #00e5ff;
+    --accent2: #ff3d71;
+    --accent3: #a855f7;
+    --accent4: #22c55e;
+    --text: #e8edf5;
+    --muted: #5a6a7a;
+    --glow: 0 0 40px rgba(0,229,255,0.15);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    overflow-x: hidden;
+    min-height: 100vh;
+  }
+
+  /* Animated grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,229,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,255,0.03) 1px, transparent 1px);
+    background-size: 48px 48px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Glow orbs */
+  .orb {
+    position: fixed;
+    border-radius: 50%;
+    filter: blur(120px);
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.25;
+    animation: orb-drift 12s ease-in-out infinite alternate;
+  }
+  .orb-1 { width: 600px; height: 600px; background: var(--accent3); top: -200px; right: -100px; }
+  .orb-2 { width: 400px; height: 400px; background: var(--accent); bottom: 10%; left: -100px; animation-delay: -4s; }
+  .orb-3 { width: 300px; height: 300px; background: var(--accent2); top: 40%; right: 20%; animation-delay: -8s; }
+
+  @keyframes orb-drift {
+    from { transform: translate(0,0) scale(1); }
+    to   { transform: translate(30px, 20px) scale(1.1); }
+  }
+
+  /* HEADER */
+  header {
+    position: relative; z-index: 10;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 20px 40px;
+    border-bottom: 1px solid var(--border);
+    backdrop-filter: blur(20px);
+    background: rgba(6,9,16,0.8);
+    position: sticky; top: 0;
+  }
+
+  .logo {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800; font-size: 22px;
+    letter-spacing: 4px;
+    background: linear-gradient(135deg, var(--accent), var(--accent3));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+
+  .logo span { color: var(--accent2); -webkit-text-fill-color: var(--accent2); }
+
+  nav { display: flex; gap: 4px; }
+  nav button {
+    background: none; border: none; cursor: pointer;
+    font-family: 'DM Mono', monospace; font-size: 12px;
+    color: var(--muted); padding: 8px 16px; border-radius: 6px;
+    transition: all 0.2s; letter-spacing: 1px; text-transform: uppercase;
+  }
+  nav button:hover, nav button.active {
+    color: var(--text); background: rgba(255,255,255,0.06);
+  }
+  nav button.active { color: var(--accent); }
+
+  .header-right { display: flex; align-items: center; gap: 16px; }
+
+  .status-dot {
+    display: flex; align-items: center; gap: 8px;
+    font-family: 'DM Mono', monospace; font-size: 11px; color: var(--accent4);
+  }
+  .status-dot::before {
+    content: '';
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--accent4);
+    animation: pulse-dot 2s ease-in-out infinite;
+  }
+  @keyframes pulse-dot {
+    0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(34,197,94,0.4); }
+    50%       { opacity: 0.8; box-shadow: 0 0 0 6px rgba(34,197,94,0); }
+  }
+
+  /* MAIN LAYOUT */
+  main { position: relative; z-index: 1; padding: 32px 40px; max-width: 1600px; margin: 0 auto; }
+
+  /* Page sections */
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* HERO DASHBOARD */
+  .hero-title {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(28px, 4vw, 48px);
+    font-weight: 800; line-height: 1.1;
+    margin-bottom: 8px;
+  }
+  .hero-title span { color: var(--accent); }
+  .hero-sub {
+    color: var(--muted); font-size: 14px;
+    font-family: 'DM Mono', monospace; letter-spacing: 1px;
+    margin-bottom: 32px;
+  }
+
+  /* KPI GRID */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px; margin-bottom: 28px;
+  }
+
+  .kpi-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px; padding: 20px 24px;
+    position: relative; overflow: hidden;
+    transition: border-color 0.3s, transform 0.2s;
+    cursor: default;
+  }
+  .kpi-card::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: var(--kpi-color, var(--accent));
+    opacity: 0.8;
+  }
+  .kpi-card:hover { border-color: rgba(255,255,255,0.15); transform: translateY(-2px); }
+
+  .kpi-label {
+    font-family: 'DM Mono', monospace; font-size: 11px;
+    text-transform: uppercase; letter-spacing: 1.5px;
+    color: var(--muted); margin-bottom: 10px;
+  }
+  .kpi-value {
+    font-family: 'Syne', sans-serif; font-size: 32px; font-weight: 700;
+    line-height: 1; margin-bottom: 6px;
+  }
+  .kpi-change {
+    font-family: 'DM Mono', monospace; font-size: 12px;
+    display: flex; align-items: center; gap: 4px;
+  }
+  .kpi-change.up { color: var(--accent4); }
+  .kpi-change.down { color: var(--accent2); }
+
+  /* CHART GRID */
+  .chart-grid-2 {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 20px; margin-bottom: 20px;
+  }
+  .chart-grid-3 {
+    display: grid; grid-template-columns: 2fr 1fr;
+    gap: 20px; margin-bottom: 20px;
+  }
+
+  .chart-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px; padding: 24px;
+    position: relative;
+  }
+  .chart-card.full { grid-column: 1 / -1; }
+
+  .card-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 20px;
+  }
+  .card-title {
+    font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700;
+    letter-spacing: 0.5px;
+  }
+  .card-badge {
+    font-family: 'DM Mono', monospace; font-size: 10px;
+    padding: 4px 10px; border-radius: 20px;
+    background: rgba(0,229,255,0.1); color: var(--accent);
+    border: 1px solid rgba(0,229,255,0.2);
+    text-transform: uppercase; letter-spacing: 1px;
+  }
+  .card-badge.purple { background: rgba(168,85,247,0.1); color: var(--accent3); border-color: rgba(168,85,247,0.2); }
+  .card-badge.red    { background: rgba(255,61,113,0.1); color: var(--accent2); border-color: rgba(255,61,113,0.2); }
+  .card-badge.green  { background: rgba(34,197,94,0.1);  color: var(--accent4); border-color: rgba(34,197,94,0.2); }
+
+  canvas { max-height: 240px !important; }
+
+  /* PLATFORM PILLS */
+  .platform-pills {
+    display: flex; gap: 8px; margin-bottom: 24px; flex-wrap: wrap;
+  }
+  .pill {
+    font-family: 'DM Mono', monospace; font-size: 11px;
+    padding: 6px 14px; border-radius: 20px; cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--surface); color: var(--muted);
+    transition: all 0.2s; letter-spacing: 0.5px;
+  }
+  .pill.active, .pill:hover { border-color: var(--accent); color: var(--accent); background: rgba(0,229,255,0.08); }
+  .pill.ig.active  { border-color: var(--accent3); color: var(--accent3); background: rgba(168,85,247,0.08); }
+  .pill.tw.active  { border-color: var(--accent);  color: var(--accent);  }
+  .pill.yt.active  { border-color: var(--accent2); color: var(--accent2); background: rgba(255,61,113,0.08); }
+  .pill.tk.active  { border-color: var(--accent4); color: var(--accent4); background: rgba(34,197,94,0.08); }
+
+  /* FEED TABLE */
+  table { width: 100%; border-collapse: collapse; }
+  thead th {
+    font-family: 'DM Mono', monospace; font-size: 10px;
+    text-transform: uppercase; letter-spacing: 1.5px;
+    color: var(--muted); padding: 0 0 12px;
+    text-align: left; border-bottom: 1px solid var(--border);
+  }
+  tbody tr {
+    border-bottom: 1px solid var(--border);
+    transition: background 0.15s;
+  }
+  tbody tr:hover { background: rgba(255,255,255,0.02); }
+  tbody td { padding: 12px 0; font-size: 13px; }
+  .td-platform {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-family: 'DM Mono', monospace; font-size: 11px;
+  }
+  .platform-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    display: inline-block;
+  }
+  .score-bar {
+    height: 4px; border-radius: 2px;
+    background: linear-gradient(90deg, var(--accent), var(--accent3));
+    margin-top: 4px;
+    transition: width 1s ease;
+  }
+
+  /* EDA PAGE */
+  .section-title {
+    font-family: 'Syne', sans-serif; font-size: 24px; font-weight: 800;
+    margin-bottom: 6px;
+  }
+  .section-sub {
+    font-family: 'DM Mono', monospace; font-size: 12px;
+    color: var(--muted); margin-bottom: 28px; letter-spacing: 0.5px;
+  }
+
+  .stats-row {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 20px;
+  }
+  .stat-box {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 16px 20px;
+  }
+  .stat-box-label { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 6px; }
+  .stat-box-val { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 700; }
+
+  /* CORRELATION MATRIX */
+  .corr-matrix {
+    display: grid; grid-template-columns: repeat(6, 1fr); gap: 3px; margin-top: 12px;
+  }
+  .corr-cell {
+    aspect-ratio: 1;
+    border-radius: 4px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'DM Mono', monospace; font-size: 10px;
+    transition: transform 0.2s;
+    cursor: default;
+  }
+  .corr-cell:hover { transform: scale(1.15); z-index: 2; }
+  .corr-label {
+    font-family: 'DM Mono', monospace; font-size: 9px;
+    color: var(--muted); text-align: center; padding-top: 4px;
+    text-transform: uppercase;
+  }
+
+  /* ML PAGE */
+  .model-cards {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 24px;
+  }
+  .model-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 20px;
+    cursor: pointer; transition: all 0.2s;
+    position: relative; overflow: hidden;
+  }
+  .model-card.selected {
+    border-color: var(--accent3);
+    background: rgba(168,85,247,0.05);
+    box-shadow: 0 0 0 1px rgba(168,85,247,0.3);
+  }
+  .model-card:hover { transform: translateY(-2px); }
+  .model-name { font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 700; margin-bottom: 6px; }
+  .model-type { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 12px; }
+  .model-metrics { display: flex; gap: 16px; }
+  .metric-item { }
+  .metric-label { font-family: 'DM Mono', monospace; font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+  .metric-val { font-family: 'Syne', monospace; font-size: 18px; font-weight: 700; }
+
+  .accuracy-bar {
+    height: 3px; border-radius: 2px; margin-top: 12px;
+    background: var(--surface2);
+    overflow: hidden;
+  }
+  .accuracy-fill {
+    height: 100%; border-radius: 2px;
+    background: linear-gradient(90deg, var(--accent3), var(--accent));
+    transition: width 1.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  /* PREDICT FORM */
+  .predict-panel {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 28px;
+  }
+  .form-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 20px; }
+  .form-group { display: flex; flex-direction: column; gap: 8px; }
+  .form-label {
+    font-family: 'DM Mono', monospace; font-size: 10px;
+    text-transform: uppercase; letter-spacing: 1.5px; color: var(--muted);
+  }
+  .form-input, .form-select {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 8px; padding: 10px 14px;
+    color: var(--text); font-family: 'DM Mono', monospace; font-size: 13px;
+    outline: none; transition: border-color 0.2s;
+    -webkit-appearance: none;
+  }
+  .form-input:focus, .form-select:focus { border-color: var(--accent3); }
+
+  .predict-btn {
+    background: linear-gradient(135deg, var(--accent3), var(--accent));
+    border: none; border-radius: 8px;
+    padding: 12px 28px; cursor: pointer;
+    font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700;
+    color: #fff; letter-spacing: 1px;
+    transition: opacity 0.2s, transform 0.2s;
+    position: relative; overflow: hidden;
+  }
+  .predict-btn:hover { opacity: 0.9; transform: translateY(-1px); }
+  .predict-btn:active { transform: translateY(0); }
+
+  /* PREDICTION RESULT */
+  .pred-result {
+    background: linear-gradient(135deg, rgba(168,85,247,0.1), rgba(0,229,255,0.05));
+    border: 1px solid rgba(168,85,247,0.3);
+    border-radius: 12px; padding: 24px;
+    margin-top: 20px;
+    display: none;
+    animation: fade-in 0.4s ease;
+  }
+  .pred-result.show { display: block; }
+  @keyframes fade-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+  .pred-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .pred-metric { text-align: center; }
+  .pred-metric-label { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; }
+  .pred-metric-val { font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 800; }
+  .pred-metric-val.likes  { color: var(--accent2); }
+  .pred-metric-val.shares { color: var(--accent3); }
+  .pred-metric-val.comments { color: var(--accent); }
+  .pred-metric-val.reach  { color: var(--accent4); }
+
+  /* ARCHITECTURE PAGE */
+  .arch-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0; position: relative; }
+  .arch-layer {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; padding: 20px 16px; text-align: center;
+    position: relative;
+  }
+  .arch-layer:not(:last-child)::after {
+    content: '→';
+    position: absolute; right: -14px; top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted); font-size: 18px;
+    z-index: 2; background: var(--bg);
+    padding: 0 2px;
+  }
+  .arch-icon { font-size: 28px; margin-bottom: 10px; }
+  .arch-title { font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700; margin-bottom: 6px; }
+  .arch-items { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--muted); line-height: 1.8; }
+
+  .tech-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 24px; }
+  .tech-category {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 20px;
+  }
+  .tech-cat-title {
+    font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700;
+    margin-bottom: 12px; color: var(--accent);
+  }
+  .tech-item {
+    display: flex; align-items: center; gap: 8px;
+    font-family: 'DM Mono', monospace; font-size: 11px;
+    color: var(--muted); padding: 6px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .tech-item:last-child { border-bottom: none; }
+  .tech-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--accent3); flex-shrink: 0; }
+
+  /* CHALLENGES */
+  .challenge-list { display: flex; flex-direction: column; gap: 12px; margin-top: 20px; }
+  .challenge-item {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; padding: 16px 20px;
+    display: grid; grid-template-columns: auto 1fr 1fr;
+    gap: 16px; align-items: start;
+  }
+  .challenge-num {
+    font-family: 'Syne', sans-serif; font-size: 24px; font-weight: 800;
+    color: var(--accent3); opacity: 0.4; line-height: 1;
+  }
+  .challenge-title { font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700; margin-bottom: 4px; }
+  .challenge-desc { font-size: 12px; color: var(--muted); line-height: 1.6; }
+  .mitigation-label { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--accent4); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; }
+  .mitigation-text { font-size: 12px; color: var(--muted); line-height: 1.6; }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  /* ANIMATIONS */
+  @keyframes count-up {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .kpi-value { animation: count-up 0.6s ease both; }
+
+  .tag-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .tag {
+    font-family: 'DM Mono', monospace; font-size: 10px;
+    padding: 4px 10px; border-radius: 4px;
+    background: rgba(255,255,255,0.05); color: var(--muted);
+    border: 1px solid var(--border);
+  }
+
+  /* Timeline/Phase */
+  .phase-list { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 20px; }
+  .phase-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 20px;
+    border-top: 3px solid var(--phase-color, var(--accent));
+  }
+  .phase-num { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 2px; margin-bottom: 8px; }
+  .phase-name { font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; margin-bottom: 10px; }
+  .phase-items { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--muted); line-height: 2; }
+  .phase-duration {
+    margin-top: 12px; font-family: 'DM Mono', monospace; font-size: 10px;
+    color: var(--phase-color, var(--accent)); text-transform: uppercase; letter-spacing: 1px;
+  }
+
+  @media (max-width: 900px) {
+    .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    .chart-grid-2, .chart-grid-3 { grid-template-columns: 1fr; }
+    .arch-grid { grid-template-columns: 1fr 1fr; }
+    .tech-grid, .model-cards, .phase-list { grid-template-columns: repeat(2, 1fr); }
+    main { padding: 20px 16px; }
+    header { padding: 16px 20px; }
+    nav { display: none; }
+    .form-grid { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="orb orb-1"></div>
+<div class="orb orb-2"></div>
+<div class="orb orb-3"></div>
+
+<!-- HEADER -->
+<header>
+  <div class="logo">PULSE<span>.</span></div>
+  <nav>
+    <button class="active" onclick="showPage('dashboard')">Dashboard</button>
+    <button onclick="showPage('eda')">EDA</button>
+    <button onclick="showPage('ml')">ML Models</button>
+    <button onclick="showPage('architecture')">Architecture</button>
+  </nav>
+  <div class="header-right">
+    <div class="status-dot">LIVE DATA</div>
+  </div>
+</header>
+
+<main>
+
+  <!-- ====== DASHBOARD PAGE ====== -->
+  <div id="page-dashboard" class="page active">
+    <div class="hero-title">Engagement <span>Intelligence</span></div>
+    <div class="hero-sub">// REAL-TIME SOCIAL ANALYTICS + ML PREDICTIONS</div>
+
+    <!-- Platform Filter -->
+    <div class="platform-pills">
+      <div class="pill active all" onclick="filterPlatform(this,'all')">All Platforms</div>
+      <div class="pill ig" onclick="filterPlatform(this,'ig')">Instagram</div>
+      <div class="pill tw" onclick="filterPlatform(this,'tw')">Twitter/X</div>
+      <div class="pill yt" onclick="filterPlatform(this,'yt')">YouTube</div>
+      <div class="pill tk" onclick="filterPlatform(this,'tk')">TikTok</div>
+    </div>
+
+    <!-- KPIs -->
+    <div class="kpi-grid">
+      <div class="kpi-card" style="--kpi-color: var(--accent)">
+        <div class="kpi-label">Total Engagement</div>
+        <div class="kpi-value" id="kpi-eng">2.47M</div>
+        <div class="kpi-change up">▲ 12.4% vs last week</div>
+      </div>
+      <div class="kpi-card" style="--kpi-color: var(--accent2)">
+        <div class="kpi-label">Avg Likes / Post</div>
+        <div class="kpi-value" id="kpi-likes">18.2K</div>
+        <div class="kpi-change up">▲ 8.1% vs last week</div>
+      </div>
+      <div class="kpi-card" style="--kpi-color: var(--accent3)">
+        <div class="kpi-label">Shares / Retweets</div>
+        <div class="kpi-value" id="kpi-shares">4.9K</div>
+        <div class="kpi-change down">▼ 2.3% vs last week</div>
+      </div>
+      <div class="kpi-card" style="--kpi-color: var(--accent4)">
+        <div class="kpi-label">ML Forecast Score</div>
+        <div class="kpi-value" id="kpi-forecast">+31%</div>
+        <div class="kpi-change up">▲ Next 7 days outlook</div>
+      </div>
+    </div>
+
+    <!-- Charts Row 1 -->
+    <div class="chart-grid-3">
+      <div class="chart-card">
+        <div class="card-header">
+          <div class="card-title">Engagement Over Time</div>
+          <span class="card-badge">30-DAY TREND</span>
+        </div>
+        <canvas id="engagementChart"></canvas>
+      </div>
+      <div class="chart-card">
+        <div class="card-header">
+          <div class="card-title">Platform Breakdown</div>
+          <span class="card-badge purple">DISTRIBUTION</span>
+        </div>
+        <canvas id="platformChart"></canvas>
+      </div>
+    </div>
+
+    <!-- Charts Row 2 -->
+    <div class="chart-grid-2">
+      <div class="chart-card">
+        <div class="card-header">
+          <div class="card-title">Content Type Performance</div>
+          <span class="card-badge red">COMPARISON</span>
+        </div>
+        <canvas id="contentChart"></canvas>
+      </div>
+      <div class="chart-card">
+        <div class="card-header">
+          <div class="card-title">Best Posting Hours</div>
+          <span class="card-badge green">HEATMAP</span>
+        </div>
+        <canvas id="hoursChart"></canvas>
+      </div>
+    </div>
+
+    <!-- Recent Posts Table -->
+    <div class="chart-card">
+      <div class="card-header">
+        <div class="card-title">Top Performing Posts</div>
+        <span class="card-badge">RECENT FEED</span>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Post Content</th>
+            <th>Platform</th>
+            <th>Likes</th>
+            <th>Shares</th>
+            <th>Comments</th>
+            <th>Engagement Score</th>
+          </tr>
+        </thead>
+        <tbody id="postFeed"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ====== EDA PAGE ====== -->
+  <div id="page-eda" class="page">
+    <div class="section-title">Exploratory Data Analysis</div>
+    <div class="section-sub">// STATISTICAL INSIGHTS · CORRELATION ANALYSIS · TEMPORAL PATTERNS</div>
+
+    <div class="stats-row">
+      <div class="stat-box">
+        <div class="stat-box-label">Total Posts Analyzed</div>
+        <div class="stat-box-val">124,892</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-box-label">Date Range</div>
+        <div class="stat-box-val">Jan 2023 – Apr 2026</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-box-label">Platforms</div>
+        <div class="stat-box-val">4 Sources</div>
+      </div>
+    </div>
+
+    <div class="chart-grid-2">
+      <div class="chart-card">
+        <div class="card-header">
+          <div class="card-title">Engagement Distribution</div>
+          <span class="card-badge">HISTOGRAM</span>
+        </div>
+        <canvas id="histChart"></canvas>
+      </div>
+      <div class="chart-card">
+        <div class="card-header">
+          <div class="card-title">Likes vs. Shares Scatter</div>
+          <span class="card-badge purple">CORRELATION</span>
+        </div>
+        <canvas id="scatterChart"></canvas>
+      </div>
+    </div>
+
+    <div class="chart-grid-3">
+      <div class="chart-card">
+        <div class="card-header">
+          <div class="card-title">Monthly Engagement Trends (Time Series)</div>
+          <span class="card-badge green">TIME SERIES</span>
+        </div>
+        <canvas id="timeSeriesChart"></canvas>
+      </div>
+
+      <div class="chart-card">
+        <div class="card-header">
+          <div class="card-title">Feature Correlation Matrix</div>
+          <span class="card-badge red">HEATMAP</span>
+        </div>
+        <div id="corrMatrix"></div>
+        <div id="corrLabels" style="display:grid;grid-template-columns:repeat(6,1fr);gap:3px;margin-top:4px;"></div>
+      </div>
+    </div>
+
+    <div class="chart-card">
+      <div class="card-header">
+        <div class="card-title">Key EDA Findings</div>
+        <span class="card-badge">INSIGHTS</span>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:4px;">
+        <div style="padding:16px;background:var(--surface2);border-radius:8px;border-left:3px solid var(--accent)">
+          <div style="font-family:'Syne',sans-serif;font-weight:700;margin-bottom:6px;">Peak Engagement Windows</div>
+          <div style="font-size:12px;color:var(--muted);line-height:1.7;">Tuesdays & Thursdays between 6–9 PM drive 34% higher engagement. Weekend mornings (8–11 AM) show strong video performance on TikTok & YouTube.</div>
+        </div>
+        <div style="padding:16px;background:var(--surface2);border-radius:8px;border-left:3px solid var(--accent3)">
+          <div style="font-family:'Syne',sans-serif;font-weight:700;margin-bottom:6px;">Content Type Impact</div>
+          <div style="font-size:12px;color:var(--muted);line-height:1.7;">Video content generates 3.2× more engagement than static images. Carousel posts on Instagram outperform single images by 58% in reach and saves.</div>
+        </div>
+        <div style="padding:16px;background:var(--surface2);border-radius:8px;border-left:3px solid var(--accent2)">
+          <div style="font-family:'Syne',sans-serif;font-weight:700;margin-bottom:6px;">Hashtag Correlation</div>
+          <div style="font-size:12px;color:var(--muted);line-height:1.7;">Posts with 7–12 hashtags show peak discoverability. Niche hashtags (&lt;500K uses) yield 2.1× higher engagement rate vs broad ones.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== ML MODELS PAGE ====== -->
+  <div id="page-ml" class="page">
+    <div class="section-title">ML Models & Predictions</div>
+    <div class="section-sub">// TRAINED MODELS · PERFORMANCE METRICS · LIVE PREDICTOR</div>
+
+    <div class="model-cards">
+      <div class="model-card selected" onclick="selectModel(this, 'xgb')">
+        <div class="model-name">XGBoost Regressor</div>
+        <div class="model-type">Gradient Boosting · Ensemble</div>
+        <div class="model-metrics">
+          <div class="metric-item">
+            <div class="metric-label">R² Score</div>
+            <div class="metric-val">0.913</div>
+          </div>
+          <div class="metric-item">
+            <div class="metric-label">MAE</div>
+            <div class="metric-val">892</div>
+          </div>
+          <div class="metric-item">
+            <div class="metric-label">RMSE</div>
+            <div class="metric-val">1,340</div>
+          </div>
+        </div>
+        <div class="accuracy-bar"><div class="accuracy-fill" style="width:91.3%"></div></div>
+      </div>
+      <div class="model-card" onclick="selectModel(this, 'lstm')">
+        <div class="model-name">LSTM Network</div>
+        <div class="model-type">Recurrent Neural Net · Time Series</div>
+        <div class="model-metrics">
+          <div class="metric-item">
+            <div class="metric-label">R² Score</div>
+            <div class="metric-val">0.887</div>
+          </div>
+          <div class="metric-item">
+            <div class="metric-label">MAE</div>
+            <div class="metric-val">1,120</div>
+          </div>
+          <div class="metric-item">
+            <div class="metric-label">RMSE</div>
+            <div class="metric-val">1,680</div>
+          </div>
+        </div>
+        <div class="accuracy-bar"><div class="accuracy-fill" style="width:88.7%"></div></div>
+      </div>
+      <div class="model-card" onclick="selectModel(this, 'rf')">
+        <div class="model-name">Random Forest</div>
+        <div class="model-type">Bagging · Ensemble</div>
+        <div class="model-metrics">
+          <div class="metric-item">
+            <div class="metric-label">R² Score</div>
+            <div class="metric-val">0.874</div>
+          </div>
+          <div class="metric-item">
+            <div class="metric-label">MAE</div>
+            <div class="metric-val">1,240</div>
+          </div>
+          <div class="metric-item">
+            <div class="metric-label">RMSE</div>
+            <div class="metric-val">1,890</div>
+          </div>
+        </div>
+        <div class="accuracy-bar"><div class="accuracy-fill" style="width:87.4%"></div></div>
+      </div>
+    </div>
+
+    <!-- Model comparison chart -->
+    <div class="chart-grid-2" style="margin-bottom:24px;">
+      <div class="chart-card">
+        <div class="card-header">
+          <div class="card-title">Model Performance Comparison</div>
+          <span class="card-badge purple">EVALUATION</span>
+        </div>
+        <canvas id="modelCompChart"></canvas>
+      </div>
+      <div class="chart-card">
+        <div class="card-header">
+          <div class="card-title">Predicted vs Actual (XGBoost)</div>
+          <span class="card-badge">VALIDATION</span>
+        </div>
+        <canvas id="predActualChart"></canvas>
+      </div>
+    </div>
+
+    <!-- PREDICTOR -->
+    <div class="predict-panel">
+      <div class="card-header">
+        <div class="card-title">🔮 Live Engagement Predictor</div>
+        <span class="card-badge purple" id="active-model-badge">XGBoost Active</span>
+      </div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label">Platform</label>
+          <select class="form-select" id="p-platform">
+            <option>Instagram</option>
+            <option>Twitter/X</option>
+            <option>YouTube</option>
+            <option>TikTok</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Content Type</label>
+          <select class="form-select" id="p-content">
+            <option>Video</option>
+            <option>Carousel</option>
+            <option>Image</option>
+            <option>Text/Thread</option>
+            <option>Story/Reel</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Posting Hour (0–23)</label>
+          <input type="number" class="form-input" id="p-hour" value="19" min="0" max="23">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Day of Week</label>
+          <select class="form-select" id="p-day">
+            <option>Monday</option>
+            <option>Tuesday</option>
+            <option selected>Wednesday</option>
+            <option>Thursday</option>
+            <option>Friday</option>
+            <option>Saturday</option>
+            <option>Sunday</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Hashtag Count</label>
+          <input type="number" class="form-input" id="p-hashtags" value="9" min="0" max="30">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Follower Count (K)</label>
+          <input type="number" class="form-input" id="p-followers" value="85" min="1">
+        </div>
+      </div>
+      <button class="predict-btn" onclick="runPrediction()">⚡ Run Prediction</button>
+
+      <div class="pred-result" id="pred-result">
+        <div style="font-family:'Syne',sans-serif;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:16px;">
+          PREDICTED ENGAGEMENT — 95% CONFIDENCE INTERVAL
+        </div>
+        <div class="pred-grid">
+          <div class="pred-metric">
+            <div class="pred-metric-label">Likes</div>
+            <div class="pred-metric-val likes" id="pred-likes">—</div>
+          </div>
+          <div class="pred-metric">
+            <div class="pred-metric-label">Shares</div>
+            <div class="pred-metric-val shares" id="pred-shares">—</div>
+          </div>
+          <div class="pred-metric">
+            <div class="pred-metric-label">Comments</div>
+            <div class="pred-metric-val comments" id="pred-comments">—</div>
+          </div>
+          <div class="pred-metric">
+            <div class="pred-metric-label">Est. Reach</div>
+            <div class="pred-metric-val reach" id="pred-reach">—</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== ARCHITECTURE PAGE ====== -->
+  <div id="page-architecture" class="page">
+    <div class="section-title">System Architecture & Tech Stack</div>
+    <div class="section-sub">// INFRASTRUCTURE · COMPONENTS · DEPLOYMENT PLAN</div>
+
+    <!-- Architecture Flow -->
+    <div class="chart-card" style="margin-bottom:24px;">
+      <div class="card-header">
+        <div class="card-title">Data Pipeline Architecture</div>
+        <span class="card-badge">HIGH-LEVEL OVERVIEW</span>
+      </div>
+      <div class="arch-grid" style="gap:12px;margin-top:8px;">
+        <div class="arch-layer">
+          <div class="arch-icon">📡</div>
+          <div class="arch-title">Data Sources</div>
+          <div class="arch-items">Instagram API<br>Twitter API v2<br>YouTube Data API<br>TikTok API<br>Webhooks</div>
+        </div>
+        <div class="arch-layer">
+          <div class="arch-icon">⚙️</div>
+          <div class="arch-title">Ingestion</div>
+          <div class="arch-items">Apache Kafka<br>Celery Workers<br>Rate Limiting<br>ETL Pipeline<br>Data Validation</div>
+        </div>
+        <div class="arch-layer">
+          <div class="arch-icon">🗄️</div>
+          <div class="arch-title">Storage</div>
+          <div class="arch-items">PostgreSQL<br>Redis Cache<br>S3 / Object Store<br>TimescaleDB<br>Elasticsearch</div>
+        </div>
+        <div class="arch-layer">
+          <div class="arch-icon">🧠</div>
+          <div class="arch-title">ML Engine</div>
+          <div class="arch-items">XGBoost / LSTM<br>Scikit-learn<br>MLflow Tracking<br>Feature Store<br>Model Registry</div>
+        </div>
+        <div class="arch-layer">
+          <div class="arch-icon">🌐</div>
+          <div class="arch-title">Frontend</div>
+          <div class="arch-items">React + Vite<br>FastAPI Backend<br>Chart.js / D3<br>WebSockets<br>Docker + K8s</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tech Stack -->
+    <div class="tech-grid">
+      <div class="tech-category">
+        <div class="tech-cat-title">Backend & API</div>
+        <div class="tech-item"><span class="tech-dot"></span>Python 3.11+</div>
+        <div class="tech-item"><span class="tech-dot"></span>FastAPI / Flask</div>
+        <div class="tech-item"><span class="tech-dot"></span>SQLAlchemy ORM</div>
+        <div class="tech-item"><span class="tech-dot"></span>Pydantic v2</div>
+        <div class="tech-item"><span class="tech-dot"></span>JWT Auth</div>
+        <div class="tech-item"><span class="tech-dot"></span>Celery + Redis</div>
+      </div>
+      <div class="tech-category">
+        <div class="tech-cat-title">Database Layer</div>
+        <div class="tech-item"><span class="tech-dot"></span>PostgreSQL 16</div>
+        <div class="tech-item"><span class="tech-dot"></span>TimescaleDB</div>
+        <div class="tech-item"><span class="tech-dot"></span>Redis 7 (cache)</div>
+        <div class="tech-item"><span class="tech-dot"></span>Alembic Migrations</div>
+        <div class="tech-item"><span class="tech-dot"></span>pgvector (embeddings)</div>
+        <div class="tech-item"><span class="tech-dot"></span>Elasticsearch</div>
+      </div>
+      <div class="tech-category">
+        <div class="tech-cat-title">ML & Data Science</div>
+        <div class="tech-item"><span class="tech-dot"></span>XGBoost / LightGBM</div>
+        <div class="tech-item"><span class="tech-dot"></span>TensorFlow / PyTorch</div>
+        <div class="tech-item"><span class="tech-dot"></span>Scikit-learn</div>
+        <div class="tech-item"><span class="tech-dot"></span>Pandas / NumPy</div>
+        <div class="tech-item"><span class="tech-dot"></span>MLflow</div>
+        <div class="tech-item"><span class="tech-dot"></span>Prophet (forecasting)</div>
+      </div>
+      <div class="tech-category">
+        <div class="tech-cat-title">Frontend & DevOps</div>
+        <div class="tech-item"><span class="tech-dot"></span>React 18 + TypeScript</div>
+        <div class="tech-item"><span class="tech-dot"></span>Chart.js / Recharts</div>
+        <div class="tech-item"><span class="tech-dot"></span>TailwindCSS</div>
+        <div class="tech-item"><span class="tech-dot"></span>Docker + Kubernetes</div>
+        <div class="tech-item"><span class="tech-dot"></span>GitHub Actions CI/CD</div>
+        <div class="tech-item"><span class="tech-dot"></span>AWS / GCP Deployment</div>
+      </div>
+    </div>
+
+    <!-- Development Phases -->
+    <div class="section-title" style="margin-top:32px;font-size:20px;">Development Phases</div>
+    <div class="phase-list">
+      <div class="phase-card" style="--phase-color: var(--accent)">
+        <div class="phase-num">Phase 01</div>
+        <div class="phase-name">Data Foundation</div>
+        <div class="phase-items">
+          DB schema design<br>
+          API integrations<br>
+          ETL pipeline<br>
+          Raw data collection<br>
+          Data validation
+        </div>
+        <div class="phase-duration">Weeks 1–3</div>
+      </div>
+      <div class="phase-card" style="--phase-color: var(--accent3)">
+        <div class="phase-num">Phase 02</div>
+        <div class="phase-name">EDA & Feature Eng.</div>
+        <div class="phase-items">
+          Statistical analysis<br>
+          Correlation studies<br>
+          Feature engineering<br>
+          Viz prototypes<br>
+          Data cleaning
+        </div>
+        <div class="phase-duration">Weeks 4–6</div>
+      </div>
+      <div class="phase-card" style="--phase-color: var(--accent2)">
+        <div class="phase-num">Phase 03</div>
+        <div class="phase-name">ML Development</div>
+        <div class="phase-items">
+          Baseline models<br>
+          Hyperparameter tuning<br>
+          Cross-validation<br>
+          Model registry<br>
+          Prediction API
+        </div>
+        <div class="phase-duration">Weeks 7–10</div>
+      </div>
+      <div class="phase-card" style="--phase-color: var(--accent4)">
+        <div class="phase-num">Phase 04</div>
+        <div class="phase-name">Frontend & Deploy</div>
+        <div class="phase-items">
+          Dashboard UI<br>
+          Real-time updates<br>
+          Auth & RBAC<br>
+          Dockerize & deploy<br>
+          Monitoring & alerts
+        </div>
+        <div class="phase-duration">Weeks 11–14</div>
+      </div>
+    </div>
+
+    <!-- Challenges -->
+    <div class="section-title" style="margin-top:32px;font-size:20px;">Key Challenges & Mitigations</div>
+    <div class="challenge-list">
+      <div class="challenge-item">
+        <div class="challenge-num">01</div>
+        <div>
+          <div class="challenge-title">API Rate Limits & Data Access</div>
+          <div class="challenge-desc">Social platforms impose strict rate limits. Meta & Twitter APIs restrict historical data access. Quotas can be exhausted quickly at scale.</div>
+        </div>
+        <div>
+          <div class="mitigation-label">✓ Mitigation</div>
+          <div class="mitigation-text">Implement exponential backoff, multi-account rotation, async job queuing with Celery, and supplement with approved third-party datasets (Brandwatch, Sprout Social).</div>
+        </div>
+      </div>
+      <div class="challenge-item">
+        <div class="challenge-num">02</div>
+        <div>
+          <div class="challenge-title">Data Privacy & Compliance</div>
+          <div class="challenge-desc">GDPR, CCPA, and platform ToS compliance. PII in comments and user profiles must be handled carefully. Data retention policies vary by region.</div>
+        </div>
+        <div>
+          <div class="mitigation-label">✓ Mitigation</div>
+          <div class="mitigation-text">Store only aggregated metrics, anonymize user data at ingestion, implement data expiry policies, use field-level encryption in PostgreSQL, conduct regular privacy audits.</div>
+        </div>
+      </div>
+      <div class="challenge-item">
+        <div class="challenge-num">03</div>
+        <div>
+          <div class="challenge-title">Model Drift & Retraining</div>
+          <div class="challenge-desc">Social media trends shift rapidly. A model trained on 2024 data may underperform in 2026 as algorithms and user behavior evolve.</div>
+        </div>
+        <div>
+          <div class="mitigation-label">✓ Mitigation</div>
+          <div class="mitigation-text">Schedule weekly automated retraining pipelines, implement drift detection (PSI, KS tests), use MLflow for version control, set performance threshold alerts to trigger retraining.</div>
+        </div>
+      </div>
+      <div class="challenge-item">
+        <div class="challenge-num">04</div>
+        <div>
+          <div class="challenge-title">Scalability Under Load</div>
+          <div class="challenge-desc">Viral events can cause data spikes of 100×+ normal volume. Real-time dashboards for many concurrent users create DB bottlenecks.</div>
+        </div>
+        <div>
+          <div class="mitigation-label">✓ Mitigation</div>
+          <div class="mitigation-text">Use Kafka for backpressure, TimescaleDB for time-series compression, Redis for hot-path caching, Kubernetes HPA for auto-scaling, and pre-aggregate daily rollups.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<script>
+// ─── NAVIGATION ─────────────────────────────────────────────────────────────
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  document.querySelectorAll('nav button').forEach((b, i) => {
+    b.classList.toggle('active', ['dashboard','eda','ml','architecture'][i] === id);
+  });
+  if (id === 'eda' && !window.edaInited) { initEDA(); window.edaInited = true; }
+  if (id === 'ml' && !window.mlInited)  { initML();  window.mlInited  = true; }
+}
+
+// ─── PLATFORM FILTER ────────────────────────────────────────────────────────
+function filterPlatform(el, p) {
+  document.querySelectorAll('.platform-pills .pill').forEach(x => x.classList.remove('active'));
+  el.classList.add('active');
+  updateDashboard(p);
+}
+
+// ─── DATA ────────────────────────────────────────────────────────────────────
+const PLATFORM_DATA = {
+  all: {
+    kpi: ['2.47M', '18.2K', '4.9K', '+31%'],
+    changes: ['▲ 12.4%', '▲ 8.1%', '▼ 2.3%', '▲ Next 7 days'],
+    changeClass: ['up','up','down','up'],
+    engagement: [41,38,44,52,48,55,60,57,63,70,65,72,68,75,80,77,83,88,85,91,95,90,97,102,98,105,110,107,113,118],
+  },
+  ig: {
+    kpi: ['890K', '22.1K', '3.2K', '+28%'],
+    changes: ['▲ 9.2%', '▲ 11.4%', '▲ 1.8%', '▲ Next 7 days'],
+    changeClass: ['up','up','up','up'],
+    engagement: [22,20,24,29,26,31,34,32,37,41,38,43,40,46,49,47,52,56,53,59,62,58,64,68,65,71,74,72,77,81],
+  },
+  tw: {
+    kpi: ['620K', '9.8K', '8.1K', '+22%'],
+    changes: ['▲ 14.1%', '▼ 3.2%', '▲ 5.6%', '▲ Next 7 days'],
+    changeClass: ['up','down','up','up'],
+    engagement: [18,16,20,24,21,26,28,25,30,33,29,34,31,36,39,37,42,45,43,48,50,47,52,55,53,57,60,58,62,65],
+  },
+  yt: {
+    kpi: ['540K', '31.4K', '2.1K', '+41%'],
+    changes: ['▲ 18.7%', '▲ 22.3%', '▼ 4.1%', '▲ Next 7 days'],
+    changeClass: ['up','up','down','up'],
+    engagement: [12,11,14,16,15,18,20,19,22,25,23,27,24,28,30,29,32,35,33,38,40,37,42,44,42,46,48,46,50,52],
+  },
+  tk: {
+    kpi: ['420K', '14.6K', '6.3K', '+47%'],
+    changes: ['▲ 31.2%', '▲ 18.9%', '▲ 12.4%', '▲ Next 7 days'],
+    changeClass: ['up','up','up','up'],
+    engagement: [8,7,9,11,10,13,14,13,16,18,16,19,17,20,22,21,24,26,25,28,30,28,32,34,32,35,37,35,38,40],
+  }
+};
+
+const POSTS = [
+  {content:'Behind the scenes: Our new product launch 🎬', platform:'Instagram', plt:'ig', likes:'42.3K', shares:'8.1K', comments:'2.9K', score:94},
+  {content:'Thread: Why engagement algorithms changed in 2025 🧵', platform:'Twitter/X', plt:'tw', likes:'28.7K', shares:'14.2K', comments:'3.4K', score:91},
+  {content:'Full Tutorial: Advanced Analytics Setup (47 min)', platform:'YouTube', plt:'yt', likes:'91.2K', shares:'4.8K', comments:'7.6K', score:88},
+  {content:'POV: When the data finally makes sense ✨', platform:'TikTok', plt:'tk', likes:'187K', shares:'22.3K', comments:'9.1K', score:97},
+  {content:'New carousel: Social media trends for Q2 2026', platform:'Instagram', plt:'ig', likes:'33.1K', shares:'5.7K', comments:'1.8K', score:82},
+  {content:'Poll: What metric matters most to you?', platform:'Twitter/X', plt:'tw', likes:'12.4K', shares:'3.2K', comments:'6.7K', score:79},
+];
+
+const PLATFORM_COLORS = {ig: '#a855f7', tw: '#00e5ff', yt: '#ff3d71', tk: '#22c55e'};
+const PLATFORM_DOT = p => `<span class="platform-dot" style="background:${PLATFORM_COLORS[p]}"></span>`;
+
+// ─── DASHBOARD INIT ──────────────────────────────────────────────────────────
+let engChart, platformChart, contentChart, hoursChart;
+
+function initDashboard() {
+  const labels30 = Array.from({length:30},(_,i)=>{
+    const d=new Date(); d.setDate(d.getDate()-29+i);
+    return (d.getMonth()+1)+'/'+(d.getDate());
+  });
+
+  // Engagement Trend
+  engChart = new Chart(document.getElementById('engagementChart'), {
+    type: 'line',
+    data: {
+      labels: labels30,
+      datasets: [{
+        label: 'Engagement (K)',
+        data: PLATFORM_DATA.all.engagement,
+        borderColor: '#00e5ff',
+        backgroundColor: 'rgba(0,229,255,0.06)',
+        borderWidth: 2, pointRadius: 0,
+        tension: 0.4, fill: true
+      }, {
+        label: 'ML Forecast',
+        data: [...Array(24).fill(null), ...PLATFORM_DATA.all.engagement.slice(24).map(v=>v*1.12)],
+        borderColor: '#a855f7',
+        borderDash: [4,4],
+        borderWidth: 2, pointRadius: 0,
+        tension: 0.4, fill: false
+      }]
+    },
+    options: chartDefaults()
+  });
+
+  // Platform Doughnut
+  platformChart = new Chart(document.getElementById('platformChart'), {
+    type: 'doughnut',
+    data: {
+      labels: ['Instagram','Twitter/X','YouTube','TikTok'],
+      datasets: [{
+        data: [36, 25, 22, 17],
+        backgroundColor: ['#a855f7','#00e5ff','#ff3d71','#22c55e'],
+        borderColor: '#0d1117',
+        borderWidth: 3,
+        hoverOffset: 8
+      }]
+    },
+    options: {
+      ...chartDefaults(),
+      cutout: '72%',
+      plugins: {
+        legend: { position: 'bottom', labels: { color: '#5a6a7a', font: { family: 'DM Mono', size: 11 }, padding: 16 } }
+      }
+    }
+  });
+
+  // Content Type Bar
+  contentChart = new Chart(document.getElementById('contentChart'), {
+    type: 'bar',
+    data: {
+      labels: ['Video','Carousel','Reel/Story','Image','Text/Thread'],
+      datasets: [{
+        label: 'Avg Engagement',
+        data: [82, 64, 71, 38, 29],
+        backgroundColor: ['rgba(0,229,255,0.7)','rgba(168,85,247,0.7)','rgba(255,61,113,0.7)','rgba(34,197,94,0.7)','rgba(255,180,0,0.7)'],
+        borderRadius: 6, borderSkipped: false
+      }]
+    },
+    options: { ...chartDefaults(), indexAxis: 'y' }
+  });
+
+  // Best Hours
+  const hourLabels = Array.from({length:24},(_,i)=>i+':00');
+  hoursChart = new Chart(document.getElementById('hoursChart'), {
+    type: 'bar',
+    data: {
+      labels: hourLabels,
+      datasets: [{
+        label: 'Avg Engagement',
+        data: [5,3,2,2,3,6,12,18,22,24,23,22,20,22,25,27,30,35,42,38,29,22,15,9],
+        backgroundColor: ctx => {
+          const v = ctx.parsed.y;
+          if (v>38) return 'rgba(0,229,255,0.9)';
+          if (v>25) return 'rgba(168,85,247,0.7)';
+          if (v>15) return 'rgba(168,85,247,0.4)';
+          return 'rgba(255,255,255,0.08)';
+        },
+        borderRadius: 3
+      }]
+    },
+    options: chartDefaults()
+  });
+
+  renderPostFeed(POSTS);
+}
+
+function updateDashboard(p) {
+  const d = PLATFORM_DATA[p] || PLATFORM_DATA.all;
+  ['kpi-eng','kpi-likes','kpi-shares','kpi-forecast'].forEach((id,i)=>{
+    document.getElementById(id).textContent = d.kpi[i];
+  });
+  document.querySelectorAll('.kpi-change').forEach((el,i)=>{
+    el.textContent = (d.changes[i]||'') + ' vs last week';
+    el.className = 'kpi-change ' + (d.changeClass[i]||'up');
+  });
+  if (engChart) {
+    engChart.data.datasets[0].data = d.engagement;
+    engChart.update('active');
+  }
+  const filtered = p === 'all' ? POSTS : POSTS.filter(post => post.plt === p);
+  renderPostFeed(filtered.length ? filtered : POSTS);
+}
+
+function renderPostFeed(posts) {
+  const tbody = document.getElementById('postFeed');
+  tbody.innerHTML = posts.map(p => `
+    <tr>
+      <td style="max-width:300px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;">${p.content}</td>
+      <td><span class="td-platform">${PLATFORM_DOT(p.plt)}${p.platform}</span></td>
+      <td style="font-family:'DM Mono',monospace;font-size:12px;">${p.likes}</td>
+      <td style="font-family:'DM Mono',monospace;font-size:12px;">${p.shares}</td>
+      <td style="font-family:'DM Mono',monospace;font-size:12px;">${p.comments}</td>
+      <td style="width:120px;">
+        <div style="font-family:'DM Mono',monospace;font-size:11px;color:var(--accent)">${p.score}/100</div>
+        <div class="score-bar" style="width:${p.score}%"></div>
+      </td>
+    </tr>
+  `).join('');
+}
+
+// ─── EDA ─────────────────────────────────────────────────────────────────────
+function initEDA() {
+  // Histogram
+  new Chart(document.getElementById('histChart'), {
+    type: 'bar',
+    data: {
+      labels: ['0-1K','1-5K','5-10K','10-25K','25-50K','50-100K','100K+'],
+      datasets: [{
+        label: 'Posts',
+        data: [28420, 41230, 19870, 12340, 8920, 4310, 1802],
+        backgroundColor: 'rgba(0,229,255,0.6)',
+        borderRadius: 6
+      }]
+    },
+    options: chartDefaults()
+  });
+
+  // Scatter
+  const scatterData = Array.from({length:80},()=>({
+    x: Math.round(Math.random()*50000+500),
+    y: Math.round((Math.random()*0.3+0.05) * (Math.random()*50000+500))
+  }));
+  new Chart(document.getElementById('scatterChart'), {
+    type: 'scatter',
+    data: {
+      datasets: [{
+        label: 'Instagram',
+        data: scatterData.slice(0,20),
+        backgroundColor: 'rgba(168,85,247,0.6)',
+        pointRadius: 5
+      },{
+        label: 'Twitter/X',
+        data: scatterData.slice(20,40),
+        backgroundColor: 'rgba(0,229,255,0.6)',
+        pointRadius: 5
+      },{
+        label: 'YouTube',
+        data: scatterData.slice(40,60),
+        backgroundColor: 'rgba(255,61,113,0.6)',
+        pointRadius: 5
+      },{
+        label: 'TikTok',
+        data: scatterData.slice(60,80),
+        backgroundColor: 'rgba(34,197,94,0.6)',
+        pointRadius: 5
+      }]
+    },
+    options: {
+      ...chartDefaults(),
+      scales: {
+        x: { title: { display: true, text: 'Likes', color: '#5a6a7a' }, ticks: { color: '#5a6a7a' }, grid: { color: 'rgba(255,255,255,0.04)' } },
+        y: { title: { display: true, text: 'Shares', color: '#5a6a7a' }, ticks: { color: '#5a6a7a' }, grid: { color: 'rgba(255,255,255,0.04)' } }
+      }
+    }
+  });
+
+  // Time Series
+  const months = ['Jan 23','Apr 23','Jul 23','Oct 23','Jan 24','Apr 24','Jul 24','Oct 24','Jan 25','Apr 25','Jul 25','Oct 25','Jan 26','Apr 26'];
+  new Chart(document.getElementById('timeSeriesChart'), {
+    type: 'line',
+    data: {
+      labels: months,
+      datasets: [{
+        label: 'Instagram',
+        data: [42,45,50,54,58,63,68,72,77,83,88,94,100,106],
+        borderColor: '#a855f7', borderWidth: 2, pointRadius: 3, tension: 0.4, fill: false
+      },{
+        label: 'TikTok',
+        data: [15,22,30,40,52,65,80,96,112,130,148,165,183,202],
+        borderColor: '#22c55e', borderWidth: 2, pointRadius: 3, tension: 0.4, fill: false
+      },{
+        label: 'Twitter/X',
+        data: [68,70,72,69,74,71,75,73,78,76,80,79,83,85],
+        borderColor: '#00e5ff', borderWidth: 2, pointRadius: 3, tension: 0.4, fill: false
+      }]
+    },
+    options: chartDefaults()
+  });
+
+  // Correlation Matrix
+  const features = ['Likes','Shares','Cmts','Reach','HashTags','Hour'];
+  const corrValues = [
+    [1.00, 0.82, 0.74, 0.91, 0.31, 0.18],
+    [0.82, 1.00, 0.68, 0.87, 0.24, 0.12],
+    [0.74, 0.68, 1.00, 0.79, 0.19, 0.22],
+    [0.91, 0.87, 0.79, 1.00, 0.35, 0.16],
+    [0.31, 0.24, 0.19, 0.35, 1.00, 0.08],
+    [0.18, 0.12, 0.22, 0.16, 0.08, 1.00],
+  ];
+  const corrEl = document.getElementById('corrMatrix');
+  corrEl.style.cssText = 'display:grid;grid-template-columns:repeat(6,1fr);gap:3px;';
+  corrValues.flat().forEach(v => {
+    const cell = document.createElement('div');
+    cell.className = 'corr-cell';
+    const intensity = Math.abs(v);
+    const r = v > 0 ? Math.round(0 + intensity * 0)   : Math.round(255 * intensity);
+    const g = v > 0 ? Math.round(229 * intensity)      : Math.round(61  * intensity);
+    const b = v > 0 ? Math.round(255 * intensity)      : Math.round(113 * intensity);
+    cell.style.background = v === 1 ? 'rgba(255,255,255,0.15)' : `rgba(${r},${g},${b},${0.15 + intensity*0.7})`;
+    cell.style.color = intensity > 0.5 ? '#fff' : 'var(--muted)';
+    cell.textContent = v.toFixed(2);
+    cell.title = v.toFixed(3);
+    corrEl.appendChild(cell);
+  });
+  const labelsEl = document.getElementById('corrLabels');
+  features.forEach(f => {
+    const d = document.createElement('div');
+    d.className = 'corr-label'; d.textContent = f;
+    labelsEl.appendChild(d);
+  });
+}
+
+// ─── ML ──────────────────────────────────────────────────────────────────────
+function initML() {
+  // Model comparison
+  new Chart(document.getElementById('modelCompChart'), {
+    type: 'bar',
+    data: {
+      labels: ['XGBoost','LSTM','Random Forest','Linear Reg.','Prophet'],
+      datasets: [{
+        label: 'R² Score',
+        data: [0.913, 0.887, 0.874, 0.742, 0.831],
+        backgroundColor: ['rgba(0,229,255,0.8)','rgba(168,85,247,0.7)','rgba(34,197,94,0.7)','rgba(255,180,0,0.7)','rgba(255,61,113,0.7)'],
+        borderRadius: 6
+      }]
+    },
+    options: {
+      ...chartDefaults(),
+      scales: {
+        y: { min: 0.6, max: 1.0, ticks: { color: '#5a6a7a' }, grid: { color: 'rgba(255,255,255,0.04)' } },
+        x: { ticks: { color: '#5a6a7a' }, grid: { color: 'rgba(255,255,255,0.04)' } }
+      }
+    }
+  });
+
+  // Predicted vs Actual
+  const actual = [12,18,25,14,31,22,40,35,28,45,38,52,44,60,55,48,70,65,58,80];
+  const predicted = actual.map(v => v * (0.88 + Math.random()*0.24));
+  new Chart(document.getElementById('predActualChart'), {
+    type: 'scatter',
+    data: {
+      datasets: [{
+        label: 'Predicted vs Actual (K)',
+        data: actual.map((a,i)=>({x:a, y:+predicted[i].toFixed(1)})),
+        backgroundColor: 'rgba(0,229,255,0.6)',
+        pointRadius: 7
+      },{
+        label: 'Perfect Fit',
+        data: [{x:10,y:10},{x:80,y:80}],
+        type: 'line',
+        borderColor: 'rgba(255,255,255,0.2)',
+        borderDash: [4,4],
+        pointRadius: 0, fill: false
+      }]
+    },
+    options: {
+      ...chartDefaults(),
+      scales: {
+        x: { title:{display:true,text:'Actual (K)',color:'#5a6a7a'}, ticks:{color:'#5a6a7a'}, grid:{color:'rgba(255,255,255,0.04)'} },
+        y: { title:{display:true,text:'Predicted (K)',color:'#5a6a7a'}, ticks:{color:'#5a6a7a'}, grid:{color:'rgba(255,255,255,0.04)'} }
+      }
+    }
+  });
+}
+
+// ─── MODEL SELECTION ─────────────────────────────────────────────────────────
+let selectedModel = 'xgb';
+function selectModel(el, m) {
+  document.querySelectorAll('.model-card').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+  selectedModel = m;
+  const names = {xgb:'XGBoost Active', lstm:'LSTM Active', rf:'Random Forest Active'};
+  document.getElementById('active-model-badge').textContent = names[m] || 'Model Active';
+}
+
+// ─── PREDICTOR ────────────────────────────────────────────────────────────────
+function runPrediction() {
+  const platform  = document.getElementById('p-platform').value;
+  const content   = document.getElementById('p-content').value;
+  const hour      = parseInt(document.getElementById('p-hour').value);
+  const day       = document.getElementById('p-day').value;
+  const hashtags  = parseInt(document.getElementById('p-hashtags').value);
+  const followers = parseInt(document.getElementById('p-followers').value);
+
+  // Simulated ML-style scoring
+  const platformMult = {Instagram:1.1, 'Twitter/X':0.8, YouTube:1.4, TikTok:1.6};
+  const contentMult  = {Video:1.5, Carousel:1.2, 'Image':0.8, 'Text/Thread':0.7, 'Story/Reel':1.3};
+  const hourBonus    = [0.7,0.6,0.5,0.5,0.6,0.8,1.0,1.1,1.1,1.0,1.0,1.0,0.95,1.0,1.0,1.0,1.1,1.15,1.3,1.25,1.1,1.0,0.9,0.8][hour];
+  const dayBonus     = {Monday:0.95,Tuesday:1.1,Wednesday:1.0,Thursday:1.15,Friday:1.05,Saturday:0.9,Sunday:0.85};
+  const hashBonus    = hashtags >= 7 && hashtags <= 12 ? 1.2 : hashtags < 4 ? 0.8 : 1.0;
+
+  const base = followers * 0.18;
+  const mult = (platformMult[platform]||1) * (contentMult[content]||1) * hourBonus * (dayBonus[day]||1) * hashBonus * (0.85 + Math.random()*0.3);
+
+  const likes    = Math.round(base * mult * (1 + Math.random()*0.2));
+  const shares   = Math.round(likes * (0.08 + Math.random()*0.08));
+  const comments = Math.round(likes * (0.04 + Math.random()*0.06));
+  const reach    = Math.round(likes * (3.5 + Math.random()*2));
+
+  const fmt = n => n >= 1000 ? (n/1000).toFixed(1)+'K' : n.toString();
+
+  document.getElementById('pred-likes').textContent    = fmt(likes);
+  document.getElementById('pred-shares').textContent   = fmt(shares);
+  document.getElementById('pred-comments').textContent = fmt(comments);
+  document.getElementById('pred-reach').textContent    = fmt(reach);
+
+  const res = document.getElementById('pred-result');
+  res.classList.remove('show');
+  void res.offsetWidth;
+  res.classList.add('show');
+}
+
+// ─── CHART DEFAULTS ──────────────────────────────────────────────────────────
+function chartDefaults() {
+  return {
+    responsive: true,
+    maintainAspectRatio: true,
+    plugins: {
+      legend: { labels: { color: '#5a6a7a', font: { family: 'DM Mono', size: 11 } } },
+      tooltip: {
+        backgroundColor: '#131920',
+        borderColor: 'rgba(255,255,255,0.1)',
+        borderWidth: 1,
+        titleColor: '#e8edf5',
+        bodyColor: '#5a6a7a',
+        titleFont: { family: 'Syne', size: 13 },
+        bodyFont: { family: 'DM Mono', size: 11 },
+        padding: 12
+      }
+    },
+    scales: {
+      x: { ticks: { color: '#5a6a7a', font: { family: 'DM Mono', size: 10 } }, grid: { color: 'rgba(255,255,255,0.04)' } },
+      y: { ticks: { color: '#5a6a7a', font: { family: 'DM Mono', size: 10 } }, grid: { color: 'rgba(255,255,255,0.04)' } }
+    }
+  };
+}
+
+// ─── INIT ────────────────────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  initDashboard();
+});
+</script>
+</body>
+</html>
